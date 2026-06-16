@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Framing Cost Calculator</title>
+
+<!-- PWA manifest injected inline as a data URI -->
+<link rel="manifest" href="data:application/manifest+json,{
+  %22name%22:%22Framing%20Cost%20Calculator%22,
+  %22short_name%22:%22Framing%22,
+  %22description%22:%22Calculate%20framing%20costs%20for%20your%20business%22,
+  %22start_url%22:%22.%22,
+  %22display%22:%22standalone%22,
+  %22background_color%22:%22%23f5f4f0%22,
+  %22theme_color%22:%22%231a1a1a%22,
+  %22icons%22:[{%22src%22:%22data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%3E%3Crect%20width%3D'100'%20height%3D'100'%20rx%3D'20'%20fill%3D'%231a1a1a'%2F%3E%3Ctext%20y%3D'.9em'%20font-size%3D'80'%20x%3D'10'%3E%F0%9F%96%BC%3C%2Ftext%3E%3C%2Fsvg%3E%22,%22sizes%22:%22any%22,%22type%22:%22image/svg+xml%22}]
+}">
+<meta name="theme-color" content="#1a1a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Framing">
+
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f5f4f0;
+    color: #1a1a1a;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .page-wrap { max-width: 680px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 2rem;
+  }
+
+  .header-left {}
+
+  .shop-name {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 4px;
+  }
+
+  header h1 { font-size: 24px; font-weight: 600; color: #1a1a1a; }
+
+  .lang-toggle {
+    display: flex;
+    align-items: center;
+    background: #fff;
+    border: 1px solid #e0ddd8;
+    border-radius: 10px;
+    padding: 4px;
+    gap: 2px;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+
+  .lang-btn {
+    padding: 6px 14px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 500;
+    color: #888;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.18s;
+  }
+
+  .lang-btn.active {
+    background: #1a1a1a;
+    color: #fff;
+  }
+
+  .card {
+    background: #ffffff;
+    border: 1px solid #e8e6e0;
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a1a1a;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #eef4ff;
+    color: #2d5be3;
+    font-weight: 500;
+  }
+
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .field-row.three { grid-template-columns: 1fr 1fr 1fr; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; }
+
+  .field label { font-size: 12px; color: #888; font-weight: 500; }
+
+  .field input {
+    height: 38px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    background: #fafafa;
+    color: #1a1a1a;
+    font-size: 15px;
+    padding: 0 10px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s;
+    font-family: inherit;
+  }
+
+  .field input:focus {
+    border-color: #2d5be3;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(45,91,227,0.08);
+  }
+
+  .dim-info { font-size: 12px; color: #aaa; margin-top: 4px; min-height: 16px; }
+
+  .toggle-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+
+  .toggle { position: relative; width: 38px; height: 21px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+
+  .tog-track {
+    position: absolute;
+    inset: 0;
+    background: #d8d6d0;
+    border-radius: 21px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .tog-track:before {
+    content: "";
+    position: absolute;
+    width: 15px; height: 15px;
+    left: 3px; top: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+
+  .toggle input:checked + .tog-track { background: #3b6d11; }
+  .toggle input:checked + .tog-track:before { transform: translateX(17px); }
+
+  .tog-label { font-size: 14px; font-weight: 500; color: #1a1a1a; }
+
+  .item-block { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid #f0ede8; }
+  .item-block:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+
+  .item-fields { transition: opacity 0.2s; }
+  .item-fields.off { opacity: 0.35; pointer-events: none; }
+
+  .results-card {
+    background: #fff;
+    border: 1px solid #e8e6e0;
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #aaa;
+    margin-bottom: 12px;
+  }
+
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid #f0ede8;
+    font-size: 14px;
+  }
+
+  .result-row:last-child { border-bottom: none; }
+  .result-label { color: #666; }
+  .result-val { font-weight: 500; color: #1a1a1a; font-variant-numeric: tabular-nums; }
+
+  .result-row.disabled .result-label,
+  .result-row.disabled .result-val { opacity: 0.3; text-decoration: line-through; }
+
+  .total-card {
+    background: #1a1a1a;
+    border-radius: 12px;
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .total-label { font-size: 14px; color: #aaa; }
+  .total-amount { font-size: 28px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
+
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .btn {
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid #ddd;
+    background: #fff;
+    color: #444;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+
+  .btn:hover { background: #f5f4f0; border-color: #bbb; }
+  .btn:active { transform: scale(0.98); }
+
+  .btn-print { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+  .btn-print:hover { background: #333; border-color: #333; }
+
+  /* Install banner */
+  #install-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #eef4ff;
+    border: 1px solid #c5d8ff;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 1.25rem;
+    font-size: 13px;
+    color: #1a1a1a;
+  }
+  #install-banner.show { display: flex; }
+  #install-banner .install-text { flex: 1; }
+  #install-banner strong { display: block; font-weight: 600; margin-bottom: 2px; }
+  #install-banner small { color: #555; }
+  #btn-install {
+    padding: 7px 14px;
+    border-radius: 7px;
+    background: #2d5be3;
+    color: #fff;
+    border: none;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  #btn-install-dismiss {
+    background: none;
+    border: none;
+    color: #999;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+  }
+
+  @media (max-width: 500px) {
+    .field-row, .field-row.three { grid-template-columns: 1fr 1fr; }
+    .total-amount { font-size: 22px; }
+    header { flex-direction: column; gap: 12px; }
+  }
+
+  @media print {
+    body { background: white; padding: 1rem; }
+    .actions, .lang-toggle, #install-banner { display: none !important; }
+    .card, .results-card { border: 1px solid #ccc; }
+    .total-card { background: #1a1a1a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-wrap">
+
+  <!-- Install banner (shown when PWA install is available) -->
+  <div id="install-banner">
+    <div class="install-text">
+      <strong>📲 Install as app</strong>
+      <small>Works offline · No internet needed</small>
+    </div>
+    <button id="btn-install">Install</button>
+    <button id="btn-install-dismiss" title="Dismiss">✕</button>
+  </div>
+
+  <header>
+    <div class="header-left">
+      <div class="shop-name" data-en="Framing Business" data-hi="फ्रेमिंग व्यवसाय">Framing Business</div>
+      <h1 data-en="Cost Calculator" data-hi="लागत कैलकुलेटर">Cost Calculator</h1>
+    </div>
+    <div class="lang-toggle">
+      <button class="lang-btn active" id="btn-en" onclick="setLang('en')">English</button>
+      <button class="lang-btn" id="btn-hi" onclick="setLang('hi')">हिंदी</button>
+    </div>
+  </header>
+
+  <!-- Dimensions -->
+  <div class="card">
+    <div class="card-title" data-en="&#9633; Artwork dimensions" data-hi="&#9633; काम का माप">&#9633; Artwork dimensions</div>
+    <div class="field-row">
+      <div class="field">
+        <label data-en="Length (inches)" data-hi="लंबाई (इंच)">Length (inches)</label>
+        <input type="number" id="length" placeholder="e.g. 18" min="0" step="0.5" oninput="calc()">
+      </div>
+      <div class="field">
+        <label data-en="Breadth (inches)" data-hi="चौड़ाई (इंच)">Breadth (inches)</label>
+        <input type="number" id="breadth" placeholder="e.g. 12" min="0" step="0.5" oninput="calc()">
+      </div>
+    </div>
+    <div class="dim-info" id="dim-info"></div>
+  </div>
+
+  <!-- Area-based -->
+  <div class="card">
+    <div class="card-title">
+      <span data-en="&#9638; Area-based costs" data-hi="&#9638; क्षेत्रफल के अनुसार लागत">&#9638; Area-based costs</span>
+      &nbsp;<span class="badge" data-en="per sq ft" data-hi="प्रति वर्ग फुट">per sq ft</span>
+    </div>
+
+    <div class="item-block">
+      <div class="toggle-row">
+        <label class="toggle"><input type="checkbox" id="tog-hb" checked onchange="calc()"><span class="tog-track"></span></label>
+        <span class="tog-label" data-en="Hardboard" data-hi="हार्डबोर्ड">Hardboard</span>
+      </div>
+      <div class="item-fields" id="fields-hb">
+        <div class="field-row three">
+          <div class="field">
+            <label data-en="Price per sq ft (&#8377;)" data-hi="दाम प्रति वर्ग फुट (&#8377;)">Price per sq ft (&#8377;)</label>
+            <input type="number" id="hb-price" placeholder="e.g. 25" min="0" step="1" oninput="calc()">
+          </div>
+          <div class="field">
+            <label data-en="Qty / sheets" data-hi="मात्रा / शीट">Qty / sheets</label>
+            <input type="number" id="hb-qty" value="1" min="1" step="1" oninput="calc()">
+          </div>
+          <div class="field">
+            <label data-en="Note (optional)" data-hi="नोट (वैकल्पिक)">Note (optional)</label>
+            <input type="text" id="hb-note" placeholder="e.g. 3mm">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="item-block">
+      <div class="toggle-row">
+        <label class="toggle"><input type="checkbox" id="tog-mt" checked onchange="calc()"><span class="tog-track"></span></label>
+        <span class="tog-label" data-en="Mount" data-hi="माउंट">Mount</span>
+      </div>
+      <div class="item-fields" id="fields-mt">
+        <div class="field-row three">
+          <div class="field">
+            <label data-en="Price per sq ft (&#8377;)" data-hi="दाम प्रति वर्ग फुट (&#8377;)">Price per sq ft (&#8377;)</label>
+            <input type="number" id="mt-price" placeholder="e.g. 30" min="0" step="1" oninput="calc()">
+          </div>
+          <div class="field">
+            <label data-en="Qty / layers" data-hi="मात्रा / परत">Qty / layers</label>
+            <input type="number" id="mt-qty" value="1" min="1" step="1" oninput="calc()">
+          </div>
+          <div class="field">
+            <label data-en="Note (optional)" data-hi="नोट (वैकल्पिक)">Note (optional)</label>
+            <input type="text" id="mt-note" placeholder="e.g. foam board">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="item-block">
+      <div class="toggle-row">
+        <label class="toggle"><input type="checkbox" id="tog-gl" checked onchange="calc()"><span class="tog-track"></span></label>
+        <span class="tog-label" data-en="Glass" data-hi="काँच">Glass</span>
+      </div>
+      <div class="item-fields" id="fields-gl">
+        <div class="field-row three">
+          <div class="field">
+            <label data-en="Price per sq ft (&#8377;)" data-hi="दाम प्रति वर्ग फुट (&#8377;)">Price per sq ft (&#8377;)</label>
+            <input type="number" id="gl-price" placeholder="e.g. 50" min="0" step="1" oninput="calc()">
+          </div>
+          <div class="field">
+            <label data-en="Type" data-hi="प्रकार">Type</label>
+            <input type="text" id="gl-type" placeholder="e.g. clear, AR">
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Moulding -->
+  <div class="card">
+    <div class="card-title">
+      <span data-en="&#9645; Frame moulding" data-hi="&#9645; फ्रेम मोल्डिंग">&#9645; Frame moulding</span>
+      &nbsp;<span class="badge" data-en="per running ft" data-hi="प्रति रनिंग फुट">per running ft</span>
+    </div>
+    <div class="item-block">
+      <div class="toggle-row">
+        <label class="toggle"><input type="checkbox" id="tog-fr" checked onchange="calc()"><span class="tog-track"></span></label>
+        <span class="tog-label" data-en="Include moulding" data-hi="मोल्डिंग जोड़ें">Include moulding</span>
+      </div>
+      <div class="item-fields" id="fields-fr">
+        <div class="field-row">
+          <div class="field">
+            <label data-en="Price per running ft (&#8377;)" data-hi="दाम प्रति रनिंग फुट (&#8377;)">Price per running ft (&#8377;)</label>
+            <input type="number" id="fr-price" placeholder="e.g. 40" min="0" step="1" oninput="calc()">
+          </div>
+          <div class="field">
+            <label data-en="Moulding style / name" data-hi="मोल्डिंग का नाम / प्रकार">Moulding style / name</label>
+            <input type="text" id="fr-name" placeholder="e.g. teak, slim black">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Additional -->
+  <div class="card">
+    <div class="card-title" data-en="+ Additional charges" data-hi="+ अतिरिक्त शुल्क">+ Additional charges</div>
+    <div class="field-row">
+      <div class="field">
+        <label data-en="Labour / fitting (&#8377;)" data-hi="मजदूरी / फिटिंग (&#8377;)">Labour / fitting (&#8377;)</label>
+        <input type="number" id="labour" placeholder="0" min="0" step="1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label data-en="Misc / sundries (&#8377;)" data-hi="अन्य खर्च (&#8377;)">Misc / sundries (&#8377;)</label>
+        <input type="number" id="misc" placeholder="0" min="0" step="1" oninput="calc()">
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label data-en="Profit margin % (on materials)" data-hi="मुनाफा % (सामग्री पर)">Profit margin % (on materials)</label>
+        <input type="number" id="margin" placeholder="e.g. 20" min="0" max="500" step="1" oninput="calc()">
+      </div>
+      <div class="field">
+        <label data-en="GST % (if applicable)" data-hi="GST % (यदि लागू हो)">GST % (if applicable)</label>
+        <input type="number" id="gst" placeholder="e.g. 18" min="0" step="1" oninput="calc()">
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="results-card">
+    <div class="section-label" data-en="Cost breakdown" data-hi="लागत का विवरण">Cost breakdown</div>
+    <div class="result-row" id="res-dim">
+      <span class="result-label" data-en="Dimensions" data-hi="माप">Dimensions</span>
+      <span class="result-val" id="val-dim">—</span>
+    </div>
+    <div class="result-row" id="res-hb">
+      <span class="result-label" data-en="Hardboard" data-hi="हार्डबोर्ड">Hardboard</span>
+      <span class="result-val" id="val-hb">—</span>
+    </div>
+    <div class="result-row" id="res-mt">
+      <span class="result-label" data-en="Mount" data-hi="माउंट">Mount</span>
+      <span class="result-val" id="val-mt">—</span>
+    </div>
+    <div class="result-row" id="res-gl">
+      <span class="result-label" data-en="Glass" data-hi="काँच">Glass</span>
+      <span class="result-val" id="val-gl">—</span>
+    </div>
+    <div class="result-row" id="res-fr">
+      <span class="result-label" data-en="Frame moulding" data-hi="फ्रेम मोल्डिंग">Frame moulding</span>
+      <span class="result-val" id="val-fr">—</span>
+    </div>
+    <div class="result-row" id="res-labour">
+      <span class="result-label" data-en="Labour" data-hi="मजदूरी">Labour</span>
+      <span class="result-val" id="val-labour">—</span>
+    </div>
+    <div class="result-row" id="res-misc">
+      <span class="result-label" data-en="Misc" data-hi="अन्य">Misc</span>
+      <span class="result-val" id="val-misc">—</span>
+    </div>
+    <div class="result-row" id="res-margin">
+      <span class="result-label" data-en="Profit margin" data-hi="मुनाफा">Profit margin</span>
+      <span class="result-val" id="val-margin">—</span>
+    </div>
+    <div class="result-row" id="res-gst">
+      <span class="result-label" data-en="GST" data-hi="GST">GST</span>
+      <span class="result-val" id="val-gst">—</span>
+    </div>
+  </div>
+
+  <div class="total-card">
+    <span class="total-label" data-en="Total to charge customer" data-hi="ग्राहक से लेने योग्य कुल राशि">Total to charge customer</span>
+    <span class="total-amount" id="val-total">&#8377;0</span>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-print" id="btn-print" onclick="window.print()" data-en="&#128438; Print / Save as PDF" data-hi="&#128438; प्रिंट / PDF सेव करें">&#128438; Print / Save as PDF</button>
+    <button class="btn" id="btn-reset" onclick="resetAll()" data-en="&#8635; Reset all" data-hi="&#8635; सब मिटाएं">&#8635; Reset all</button>
+  </div>
+
+</div>
+
+<script>
+// ── Calculator logic ─────────────────────────────────────────────────────────
+
+var currentLang = 'en';
+
+var dimText = {
+  en: function(L, B, sqFt, perimFt) {
+    return 'Area: ' + sqFt.toFixed(3) + ' sq ft   \u2022   Perimeter: ' + perimFt.toFixed(2) + ' running ft';
+  },
+  hi: function(L, B, sqFt, perimFt) {
+    return '\u0915\u094D\u0937\u0947\u0924\u094D\u0930\u092B\u0932: ' + sqFt.toFixed(3) + ' \u0935\u0930\u094D\u0917 \u092B\u0941\u091F   \u2022   \u092A\u0930\u093F\u092E\u093E\u092A: ' + perimFt.toFixed(2) + ' \u0930\u0928\u093F\u0902\u0917 \u092B\u0941\u091F';
+  }
+};
+
+function setLang(lang) {
+  currentLang = lang;
+  document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+  document.getElementById('btn-hi').classList.toggle('active', lang === 'hi');
+
+  document.querySelectorAll('[data-en]').forEach(function(el) {
+    var text = el.getAttribute('data-' + lang);
+    if (text) el.innerHTML = text;
+  });
+
+  calc();
+}
+
+function v(id) { return parseFloat(document.getElementById(id).value) || 0; }
+function tog(id) { return document.getElementById(id).checked; }
+function fmt(n) { return '\u20B9' + Math.round(n).toLocaleString('en-IN'); }
+
+function setFields(id, enabled) {
+  var el = document.getElementById(id);
+  if (el) el.classList.toggle('off', !enabled);
+}
+
+function calc() {
+  var L = v('length'), B = v('breadth');
+  var sqFt = (L * B) / 144;
+  var perimFt = (2 * (L + B)) / 12;
+
+  var hbOn = tog('tog-hb'), mtOn = tog('tog-mt'), glOn = tog('tog-gl'), frOn = tog('tog-fr');
+  setFields('fields-hb', hbOn);
+  setFields('fields-mt', mtOn);
+  setFields('fields-gl', glOn);
+  setFields('fields-fr', frOn);
+
+  if (L > 0 && B > 0) {
+    document.getElementById('val-dim').textContent = L + '\u2033 \xD7 ' + B + '\u2033';
+    document.getElementById('dim-info').textContent = dimText[currentLang](L, B, sqFt, perimFt);
+  } else {
+    document.getElementById('val-dim').textContent = '\u2014';
+    document.getElementById('dim-info').textContent = '';
+  }
+
+  var hbCost = hbOn ? sqFt * v('hb-price') * v('hb-qty') : 0;
+  var mtCost = mtOn ? sqFt * v('mt-price') * v('mt-qty') : 0;
+  var glCost = glOn ? sqFt * v('gl-price') : 0;
+  var frCost = frOn ? perimFt * v('fr-price') : 0;
+  var labour = v('labour'), misc = v('misc');
+  var materials = hbCost + mtCost + glCost + frCost;
+  var marginPct = v('margin');
+  var marginAmt = materials * marginPct / 100;
+  var subtotal = materials + marginAmt + labour + misc;
+  var gstPct = v('gst');
+  var gstAmt = subtotal * gstPct / 100;
+  var total = subtotal + gstAmt;
+
+  function setRes(rowId, valId, cost, enabled) {
+    var row = document.getElementById(rowId);
+    var span = document.getElementById(valId);
+    if (!enabled) {
+      row.classList.add('disabled');
+      span.textContent = '\u2014';
+    } else {
+      row.classList.remove('disabled');
+      span.textContent = cost > 0 ? fmt(cost) : '\u2014';
+    }
+  }
+
+  setRes('res-hb', 'val-hb', hbCost, hbOn);
+  setRes('res-mt', 'val-mt', mtCost, mtOn);
+  setRes('res-gl', 'val-gl', glCost, glOn);
+  setRes('res-fr', 'val-fr', frCost, frOn);
+
+  var pctStr = '%';
+  document.getElementById('val-labour').textContent = labour > 0 ? fmt(labour) : '\u2014';
+  document.getElementById('val-misc').textContent = misc > 0 ? fmt(misc) : '\u2014';
+  document.getElementById('val-margin').textContent = marginAmt > 0 ? fmt(marginAmt) + ' (' + marginPct + pctStr + ')' : '\u2014';
+  document.getElementById('val-gst').textContent = gstAmt > 0 ? fmt(gstAmt) + ' (' + gstPct + pctStr + ')' : '\u2014';
+  document.getElementById('val-total').textContent = total > 0 ? fmt(total) : '\u20B90';
+}
+
+function resetAll() {
+  ['length','breadth','hb-price','hb-note','mt-price','mt-note','gl-price','gl-type','fr-price','fr-name','labour','misc','margin','gst'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('hb-qty').value = 1;
+  document.getElementById('mt-qty').value = 1;
+  ['tog-hb','tog-mt','tog-gl','tog-fr'].forEach(function(id) {
+    document.getElementById(id).checked = true;
+  });
+  calc();
+}
+
+calc();
+
+// ── PWA: Service Worker registration ────────────────────────────────────────
+// The service worker is embedded as a Blob so no separate sw.js file is needed.
+
+if ('serviceWorker' in navigator) {
+  var swCode = [
+    "var CACHE = 'framing-v1';",
+    "self.addEventListener('install', function(e) {",
+    "  e.waitUntil(caches.open(CACHE).then(function(c) {",
+    "    return c.addAll([self.location.href]);",
+    "  }));",
+    "  self.skipWaiting();",
+    "});",
+    "self.addEventListener('activate', function(e) {",
+    "  e.waitUntil(caches.keys().then(function(keys) {",
+    "    return Promise.all(keys.filter(function(k) { return k !== CACHE; }).map(function(k) { return caches.delete(k); }));",
+    "  }));",
+    "  self.clients.claim();",
+    "});",
+    "self.addEventListener('fetch', function(e) {",
+    "  e.respondWith(caches.match(e.request).then(function(r) {",
+    "    return r || fetch(e.request).then(function(res) {",
+    "      return caches.open(CACHE).then(function(c) {",
+    "        c.put(e.request, res.clone());",
+    "        return res;",
+    "      });",
+    "    }).catch(function() { return caches.match(e.request); });",
+    "  }));",
+    "});"
+  ].join('\n');
+
+  var blob = new Blob([swCode], { type: 'application/javascript' });
+  var swUrl = URL.createObjectURL(blob);
+
+  navigator.serviceWorker.register(swUrl, { scope: './' }).catch(function(err) {
+    // SW registration may fail when opened directly from filesystem (file://) — that's OK.
+    console.log('SW not registered (likely file:// origin):', err.message);
+  });
+}
+
+// ── PWA: Install prompt ──────────────────────────────────────────────────────
+var deferredPrompt = null;
+var banner = document.getElementById('install-banner');
+
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault();
+  deferredPrompt = e;
+  banner.classList.add('show');
+});
+
+document.getElementById('btn-install').addEventListener('click', function() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(function() {
+    deferredPrompt = null;
+    banner.classList.remove('show');
+  });
+});
+
+document.getElementById('btn-install-dismiss').addEventListener('click', function() {
+  banner.classList.remove('show');
+});
+
+window.addEventListener('appinstalled', function() {
+  banner.classList.remove('show');
+  deferredPrompt = null;
+});
+</script>
+</body>
+</html>
